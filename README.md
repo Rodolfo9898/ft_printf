@@ -203,4 +203,4 @@ flush time.
   to another function
 - The 42 Norm (`en.norm.pdf`) and the ft_printf subject
 
-**Use of AI.** An AI assistant (Claude) reviewed the finished library against the subject, pointed out failures and explained why they did not match the subject, and proposed fixes.
+**Use of AI.** An AI assistant (Claude) reviewed the finished project against the subject, pointed out failures and explained why they did not match the subject, and proposed fixes.
