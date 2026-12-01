@@ -198,9 +198,8 @@ flush time.
 
 ## Resources
 
-- `man 3 printf`, `man 3 stdarg`
-- ISO C11 standard, section 7.16 (variable arguments), on passing a `va_list`
-  to another function
-- The 42 Norm (`en.norm.pdf`) and the ft_printf subject
+- [`man 3 printf`](https://man7.org/linux/man-pages/man3/printf.3.html), [`man 3 stdarg`](https://man7.org/linux/man-pages/man3/stdarg.3.html)
+- [ISO C11 standard](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf), section 7.16 (variable arguments), on passing a `va_list` to another function
+- The [42 Norm](https://github.com/42School/norminette/blob/master/pdf/en.norm.pdf) and the ft_printf subject
 
 **Use of AI.** An AI assistant (Claude) reviewed the finished project against the subject, pointed out failures and explained why they did not match the subject, and proposed fixes.
