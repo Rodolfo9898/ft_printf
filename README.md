@@ -40,7 +40,7 @@ make clean  # removes object files
 make fclean # removes object files and the library
 make re     # rebuilds from scratch
 
-make docker-mandatory  # make re on Linux, in Docker (see below)
+make docker-mandatory  # tests/mandatory.sh on Linux, in Docker (see below)
 make docker-shell      # a bash shell in the Docker image, libftprintf.a built
 make docker-build      # builds the image (the two rules above do it for you)
 make docker-clean      # removes the image
@@ -70,20 +70,20 @@ cc -Wall -Wextra -Werror main.c -I include -L. -lftprintf
 
 The `Dockerfile` builds ft_printf in Debian, from scratch and with the same flags
 (`-Wall -Wextra -Werror`), so the result does not depend on your machine. valgrind is
-installed there to test the library with your own programs. The project has no test
-scripts: the image proves that the library builds on Linux. `.dockerignore` keeps the
-objects and `libftprintf.a` out of the image, so it never reuses a build made on your
-machine.
+installed there, and the image runs the tests (see *Tests* below). `.dockerignore` keeps
+the objects, `libftprintf.a` and `test_out/` out of the image, so it never reuses a
+build made on your machine.
 
 ```sh
-make docker-mandatory                                  # make re in the image
+make docker-mandatory                                  # tests/mandatory.sh in the image
 make docker-shell                                      # bash inside the image
 make docker-build && docker run --rm ft_printf-test    # the same, by hand
 make docker-clean                                      # remove the image
 ```
 
 Each rule rebuilds the image first, so it always builds the current sources.
-`make docker-mandatory` fails if the library does not compile.
+`make docker-mandatory` fails (its status is the number of failed checks) if the library
+does not compile or a check fails.
 
 A plain `make` that fails also prints, in yellow, `dependencies missing: run make
 docker-shell to have them all inside the docker container` (`mk/hint.mk`). The build
@@ -92,6 +92,59 @@ after its errors. Only the plain `make` does it: `make clean`, `make re`, any ot
 rule, a Ctrl-C and a `make` inside the container print nothing extra. A mistake in your
 own code shows it too, so read the errors above it first. A project that builds this library with `make -C` stays quiet about it: only its own `make` says the line. `make docker-shell` gives a
 shell in the Linux image, with `libftprintf.a` built.
+
+## Tests
+
+```sh
+make tests                       # from the root of 42RNCP: make re, then tests/mandatory.sh
+bash tests/mandatory.sh          # here, on a built library (it runs make itself); the exit status is the number of failed checks
+make docker-mandatory            # the same on Linux (Debian trixie, gcc), with valgrind
+```
+
+The project has no bonus (no `bonus` rule in the Makefile), so there is only `tests/mandatory.sh`
+(`tests/setup.sh` holds its helpers, `tests/ui.sh` the shared look). It runs on macOS (bash 3.2,
+clang, BSD tools) and on Linux, and gives the same verdict on both.
+
+**What is covered**, each requirement of the subject with its own checks:
+
+| Requirement | Checks |
+|---|---|
+| `libftprintf.a` at the root, made with `ar` (no `libtool`), `ft_printf.h` with the prototype | build section |
+| Makefile: `$(NAME)`, `all`, `clean`, `fclean`, `re`, no relink, `cc -Wall -Wextra -Werror`, no warning | run on a copy in `/tmp`, so the build of the project is not touched |
+| Only `write`, `malloc`, `free` (and `va_*`) are called; no global or static variable; no `printf`-like function in the sources | `nm` on the library, `grep` on the sources |
+| `%c %s %p %d %i %u %x %X %%` | one group each, in `tests/c/cases_conv.c`: `INT_MIN`, `INT_MAX`, `UINT_MAX`, 0, negatives, `%c` of 0 and of values of 128 or more, `%s` of `""`, of `NULL`, of strings with `%` in them and of UTF-8, `%p` of several addresses |
+| The return value (the number of characters printed) | every case compares it with `printf`'s; many arguments (up to 32), outputs of 4096, 65536, 250000 and 1000000 characters |
+| Output to a file and to a pipe | every group runs with stdout a file, then again with stdout a pipe emptied by a child process |
+| Write errors: return value -1 | stdout closed, a pipe with no reader (`SIGPIPE` ignored), `/dev/full` |
+| Leaks and memory errors | valgrind, or `leaks --atExit` on macOS |
+| The Norm | `norminette`, when installed |
+| README: italic first line, sections Description, Instructions, Resources | `grep` |
+
+The oracle is the host `printf`: `tests/c/` is a C program (linked with `libftprintf.a`) that calls
+`ft_printf` and `printf` with the same arguments, with stdout sent to a file or a pipe, and compares the
+bytes and the return value. Its verdicts, one per case, are shown by the script as PASS, FAIL or SKIP;
+a FAIL says what was printed, what was expected, and from which byte they differ.
+
+**What is skipped where.** `/dev/full` does not exist on macOS: that check is skipped there.
+valgrind does not run on macOS (`leaks --atExit` checks the leaks there, but not the invalid reads
+that valgrind finds on every case of the suite); norminette is skipped where it is not installed.
+An output of more than `INT_MAX` characters (where `ft_printf` returns `-1`) is not tested: it needs 2 GB.
+
+**Where the platforms differ, the tests do not copy the host.** The subject says nothing about these
+cases, so each check states what `ft_printf` is supposed to do, as this README describes it:
+
+- `%p` of `NULL`: the subject only says "in hexadecimal format". `ft_printf` prints what the host
+  `printf` prints (`NULL_PTR_STR`: `0x0` on macOS, `(nil)` on glibc): the test accepts those two spellings
+  and requires the one of the platform it runs on. That is the one place where the output of `ft_printf`
+  itself is not the same on both platforms.
+- Flags, width and precision (`%5d`, `%-5d`, `%05d`, `%.3s`, `%#x`, `% d`, `%+d`, `%ld`): not in the
+  mandatory part, undefined or different on the two platforms. `ft_printf` prints the text as it is and reads
+  no argument: the test expects exactly that, on both.
+- `%5%` and the like: a single `%` (the host pads on one platform, not on the other).
+- An unknown specifier (`%y`): printed as it is, and no argument is read.
+- A `%` alone at the end (`"abc%"`, `"abc%5"`) and a `NULL` format: `-1`, and nothing printed.
+- A write error: `-1`. The host `printf` is not the reference there, since it may only buffer the text and
+  succeed, whichever the platform.
 
 ## Algorithm and data structure
 

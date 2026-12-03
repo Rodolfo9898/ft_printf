@@ -1,10 +1,9 @@
-# Linux test image for ft_printf: builds libftprintf.a from scratch, with the
-# flags of mk/config.mk (-Wall -Wextra -Werror), and has valgrind to test the
-# library with your own programs. There are no checks: the image proves that the
-# library builds on Linux. Its default command is make re: the exit status says
-# whether it compiled.
+# Linux test image for ft_printf: builds libftprintf.a from scratch, with the flags of
+# mk/config.mk (-Wall -Wextra -Werror), and runs tests/mandatory.sh in it, under
+# valgrind. The default command is that script: the exit status is the number of
+# failed checks. tests/ is copied with the rest (see .dockerignore).
 #
-#   make docker-mandatory                                  # make re in the image
+#   make docker-mandatory                                  # tests/mandatory.sh in the image
 #   make docker-shell                                      # bash inside the image
 #   make docker-build && docker run --rm ft_printf-test    # the same, by hand
 #   make docker-clean                                      # removes the image
@@ -19,4 +18,4 @@ WORKDIR /work
 COPY . .
 RUN make
 
-CMD ["make", "re"]
+CMD ["bash", "tests/mandatory.sh"]

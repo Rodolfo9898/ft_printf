@@ -42,10 +42,10 @@ docker-build:
 docker-shell: docker-build
 	@docker run --rm -it $(DOCKER_IMAGE) bash || [ $$? -ne 125 ]
 
-# There are no checks: the image builds libftprintf.a from scratch on Linux, with
-# the flags of mk/config.mk, so the exit status says whether it compiles.
+# The checks of tests/mandatory.sh on Linux, with valgrind: the exit status is the
+# number of failed checks. The image builds libftprintf.a from scratch first.
 docker-mandatory: docker-build
-	docker run --rm $(DOCKER_IMAGE) make re
+	docker run --rm -e FORCE_COLOR $(DOCKER_IMAGE) bash tests/mandatory.sh
 
 # Removes the test image once you are done with it.
 docker-clean:
