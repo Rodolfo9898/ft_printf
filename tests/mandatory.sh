@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mandatory checks of ft_printf (ft_printf.pdf p.3, p.7 and p.8): the build and the
+# Mandatory checks of ft_printf: the build and the
 # Makefile, the library and what it may call, every conversion against the host printf,
 # the return value, the cases the subject leaves open, write errors, memory. The
 # project has no bonus (no bonus rule in the Makefile): there is no bonus.sh.
@@ -7,7 +7,7 @@
 
 source "$(dirname "$0")/setup.sh"
 
-ui_section "The build (ft_printf.pdf p.3 and p.7)"
+ui_section "The build"
 make --no-print-directory all >"$OUT/make.log" 2>&1
 check $? "make builds the library"
 [ -f "$LIB" ]
@@ -31,7 +31,7 @@ make --no-print-directory all >"$OUT/make2.log" 2>&1
 [ ! "$LIB" -nt "$OUT/stamp" ] && ! grep -qE 'cc -|ar rcs' "$OUT/make2.log"
 check $? "a second make neither compiles nor rebuilds the library"
 
-ui_section "The Makefile rules: NAME, all, clean, fclean, re (ft_printf.pdf p.3 and p.7), on a copy"
+ui_section "The Makefile rules: NAME, all, clean, fclean, re, on a copy"
 if scratch_copy; then
 	make -C "$SCRATCH" --no-print-directory -n re 2>/dev/null | grep -- ' -c ' >"$OUT/compile-lines.log"
 	[ -s "$OUT/compile-lines.log" ] && [ -z "$(grep -vE '(^|[ ;])cc ' "$OUT/compile-lines.log")" ] \
@@ -67,7 +67,7 @@ else
 	check 1 "a scratch copy of the project could not be made"
 fi
 
-ui_section "The library: what it calls, what it defines (ft_printf.pdf p.7)"
+ui_section "The library: what it calls, what it defines"
 lib_names '$1=="U"{print $2}' | sort -u >"$OUT/undefined.txt"
 lib_names 'NF==3&&$2~/^[TtDdBbSsRr]$/{print $3}' | sort -u >"$OUT/defined.txt"
 comm -23 "$OUT/undefined.txt" "$OUT/defined.txt" >"$OUT/external.txt"
